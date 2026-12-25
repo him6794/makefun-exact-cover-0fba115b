@@ -1,5 +1,5 @@
 # Exact cover solver (F find one / C count all). makefun anchor 442269feae5f374a42d685790d8848599198707d round 35135978
-# Component splitting only for C cases with rem.bit_count() >= 48 (threshold 48 beat 16 on p4).
+# Component splitting only for C cases with rem.bit_count() >= 64 (threshold 64 beat 48 on total).
 import os, sys
 sys.setrecursionlimit(100000)
 
@@ -104,7 +104,7 @@ def solve_case(orig_rows, mode, C):
         if rem == 0: return 1
         got = memo.get(rem)
         if got is not None: return got
-        if rem.bit_count() >= 48:
+        if rem.bit_count() >= 64:
             comps = components(rem, avail)
             if len(comps) > 1:
                 total = 1

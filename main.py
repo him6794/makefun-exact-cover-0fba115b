@@ -49,6 +49,39 @@ def _precompute(orig_rows, C):
     return rows, rep, mult, col_rm, row_clear, row_pc
 
 
+# Split a remaining column mask into independent components: columns
+# linked when some available row covers both. Each component can be
+# solved separately, multiplying (C) or conjoining (F) the results.
+def _components(rem, avail, rows, col_rm):
+    comps = []
+    unseen = rem
+    while unseen:
+        seed = unseen & -unseen
+        comp = seed
+        frontier = seed
+        unseen ^= seed
+        while frontier:
+            nxt = 0
+            t = frontier
+            while t:
+                b = t & -t
+                t ^= b
+                cand = col_rm[b.bit_length() - 1] & avail
+                while cand:
+                    jb = cand & -cand
+                    cand ^= jb
+                    nxt |= rows[jb.bit_length() - 1] & rem
+            nxt &= unseen
+            if nxt:
+                comp |= nxt
+                unseen ^= nxt
+                frontier = nxt
+            else:
+                frontier = 0
+        comps.append(comp)
+    return comps
+
+
 # Minimum remaining values: pick the uncovered column with the fewest
 # available rows. Returns (candidate row bitmask, its popcount); a
 # popcount of 0 means some column is uncoverable. Stops early once a
@@ -93,26 +126,7 @@ def solve_case(orig_rows, mode, C):
     all_avail = (1 << R) - 1
 
     def components(rem, avail):
-        comps = []
-        unseen = rem
-        while unseen:
-            seed = unseen & -unseen
-            comp = seed; frontier = seed; unseen ^= seed
-            while frontier:
-                nxt = 0; t = frontier
-                while t:
-                    b = t & -t; t ^= b
-                    cand = col_rm[b.bit_length() - 1] & avail
-                    while cand:
-                        jb = cand & -cand; cand ^= jb
-                        nxt |= rows[jb.bit_length() - 1] & rem
-                nxt &= unseen
-                if nxt:
-                    comp |= nxt; unseen ^= nxt; frontier = nxt
-                else:
-                    frontier = 0
-            comps.append(comp)
-        return comps
+        return _components(rem, avail, rows, col_rm)
 
     if mode == 'F':
         chosen = []

@@ -71,6 +71,7 @@ def solve_case(orig_rows, mode, C):
                 b = t & -t; t ^= b
                 cand = col_rm[b.bit_length() - 1] & avail
                 cnt = cand.bit_count()
+                if cnt == 0: return False
                 if cnt < best_cnt:
                     best_cnt = cnt; best_cand = cand
                     if cnt <= 1: break

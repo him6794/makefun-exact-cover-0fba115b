@@ -1,4 +1,5 @@
 # Exact cover solver (F find one / C count all). makefun anchor 442269feae5f374a42d685790d8848599198707d round 35135978
+# Component splitting only for C cases with rem.bit_count() >= 48 (threshold 48 beat 16 on p4).
 import os, sys
 sys.setrecursionlimit(100000)
 

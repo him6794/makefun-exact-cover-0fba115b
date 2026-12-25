@@ -3,25 +3,32 @@
 import os, sys
 sys.setrecursionlimit(100000)
 
-def solve_case(orig_rows, mode, C):
-    if C == 0:
-        return "0" if mode == 'F' else "1"
+# Deduplicate rows (keeping the first representative and a multiplicity
+# for counting), then precompute col_rm (column -> row bitmask),
+# row_clear (rows conflicting with a given row) and row population
+# counts. Returns (rows, rep, mult, col_rm, row_clear, row_pc), or
+# (None, ...) when no usable row remains or the union of rows does
+# not cover every column.
+def _precompute(orig_rows, C):
     groups = {}
     for i, m in enumerate(orig_rows):
         if m:
-            if m in groups: groups[m][1] += 1
-            else: groups[m] = [i + 1, 1]
+            if m in groups:
+                groups[m][1] += 1
+            else:
+                groups[m] = [i + 1, 1]
     rows = list(groups.keys())
     if not rows:
-        return "0"
+        return (None, None, None, None, None, None)
     rep = [groups[m][0] for m in rows]
     mult = [groups[m][1] for m in rows]
     R = len(rows)
     full = (1 << C) - 1
     union = 0
-    for m in rows: union |= m
+    for m in rows:
+        union |= m
     if union != full:
-        return "0"
+        return (None, None, None, None, None, None)
     col_rm = [0] * C
     for j, m in enumerate(rows):
         t = m
@@ -31,14 +38,38 @@ def solve_case(orig_rows, mode, C):
             t ^= b
     row_clear = [0] * R
     for j, m in enumerate(rows):
-        u = 0; t = m
+        u = 0
+        t = m
         while t:
             b = t & -t
             u |= col_rm[b.bit_length() - 1]
             t ^= b
         row_clear[j] = u
-    all_avail = (1 << R) - 1
     row_pc = [m.bit_count() for m in rows]
+    return rows, rep, mult, col_rm, row_clear, row_pc
+
+
+# Union of the row bitmasks touching any column of a component mask:
+# the only rows that can possibly cover this component.
+def _comp_rows_mask(col_rm, comp):
+    sub = 0
+    t = comp
+    while t:
+        b = t & -t
+        t ^= b
+        sub |= col_rm[b.bit_length() - 1]
+    return sub
+
+
+def solve_case(orig_rows, mode, C):
+    if C == 0:
+        return "0" if mode == 'F' else "1"
+    rows, rep, mult, col_rm, row_clear, row_pc = _precompute(orig_rows, C)
+    if rows is None:
+        return "0"
+    full = (1 << C) - 1
+    R = len(rows)
+    all_avail = (1 << R) - 1
 
     def components(rem, avail):
         comps = []
@@ -91,11 +122,7 @@ def solve_case(orig_rows, mode, C):
                 return dfs(rem, avail)
             mark = len(chosen)
             for comp in comps:
-                sub = 0; t = comp
-                while t:
-                    b = t & -t; t ^= b
-                    sub |= col_rm[b.bit_length() - 1]
-                if not dfs(comp, avail & sub):
+                if not dfs(comp, avail & _comp_rows_mask(col_rm, comp)):
                     del chosen[mark:]
                     return False
             return True
@@ -111,11 +138,7 @@ def solve_case(orig_rows, mode, C):
             if len(comps) > 1:
                 total = 1
                 for comp in comps:
-                    sub = 0; t = comp
-                    while t:
-                        b = t & -t; t ^= b
-                        sub |= col_rm[b.bit_length() - 1]
-                    total *= count(comp, avail & sub)
+                    total *= count(comp, avail & _comp_rows_mask(col_rm, comp))
                     if total == 0: break
                 memo[rem] = total
                 return total
@@ -151,11 +174,7 @@ def solve_case(orig_rows, mode, C):
             return count(rem, avail)
         total = 1
         for comp in comps:
-            sub = 0; t = comp
-            while t:
-                b = t & -t; t ^= b
-                sub |= col_rm[b.bit_length() - 1]
-            total *= count(comp, avail & sub)
+            total *= count(comp, avail & _comp_rows_mask(col_rm, comp))
             if total == 0: break
         return total
     return str(solve_rem(full, all_avail))

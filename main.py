@@ -82,6 +82,20 @@ def _components(rem, avail, rows, col_rm):
     return comps
 
 
+# Expand a candidate row bitmask into row indices, ordered by
+# increasing row population count (smallest rows first tends to
+# find dead ends sooner in the counting recursion).
+def _expand_cands(best_cand, row_pc):
+    cands = []
+    cand = best_cand
+    while cand:
+        jb = cand & -cand
+        cand ^= jb
+        cands.append(jb.bit_length() - 1)
+    cands.sort(key=row_pc.__getitem__)
+    return cands
+
+
 # Minimum remaining values: pick the uncovered column with the fewest
 # available rows. Returns (candidate row bitmask, its popcount); a
 # popcount of 0 means some column is uncoverable. Stops early once a
@@ -176,12 +190,8 @@ def solve_case(orig_rows, mode, C):
             total = mult[j] * count(rem & ~rows[j], avail & ~row_clear[j])
             memo[rem] = total
             return total
-        total = 0; cand = best_cand
-        cands = []
-        while cand:
-            jb = cand & -cand; cand ^= jb
-            cands.append(jb.bit_length() - 1)
-        cands.sort(key=row_pc.__getitem__)
+        total = 0
+        cands = _expand_cands(best_cand, row_pc)
         for j in cands:
             total += mult[j] * count(rem & ~rows[j], avail & ~row_clear[j])
         memo[rem] = total

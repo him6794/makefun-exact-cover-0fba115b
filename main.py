@@ -49,6 +49,27 @@ def _precompute(orig_rows, C):
     return rows, rep, mult, col_rm, row_clear, row_pc
 
 
+# Minimum remaining values: pick the uncovered column with the fewest
+# available rows. Returns (candidate row bitmask, its popcount); a
+# popcount of 0 means some column is uncoverable. Stops early once a
+# column with at most one candidate is found.
+def _pick_best(rem, avail, col_rm):
+    best_cand = None
+    best_cnt = 1 << 60
+    t = rem
+    while t:
+        b = t & -t
+        t ^= b
+        cand = col_rm[b.bit_length() - 1] & avail
+        cnt = cand.bit_count()
+        if cnt < best_cnt:
+            best_cnt = cnt
+            best_cand = cand
+            if cnt <= 1:
+                break
+    return best_cand, best_cnt
+
+
 # Union of the row bitmasks touching any column of a component mask:
 # the only rows that can possibly cover this component.
 def _comp_rows_mask(col_rm, comp):
@@ -97,16 +118,7 @@ def solve_case(orig_rows, mode, C):
         chosen = []
         def dfs(rem, avail):
             if rem == 0: return True
-            best_cand = None; best_cnt = 1 << 60
-            t = rem
-            while t:
-                b = t & -t; t ^= b
-                cand = col_rm[b.bit_length() - 1] & avail
-                cnt = cand.bit_count()
-                if cnt == 0: return False
-                if cnt < best_cnt:
-                    best_cnt = cnt; best_cand = cand
-                    if cnt <= 1: break
+            best_cand, best_cnt = _pick_best(rem, avail, col_rm)
             if best_cnt == 0: return False
             cand = best_cand
             while cand:
@@ -142,15 +154,7 @@ def solve_case(orig_rows, mode, C):
                     if total == 0: break
                 memo[rem] = total
                 return total
-        best_cand = None; best_cnt = 1 << 60
-        t = rem
-        while t:
-            b = t & -t; t ^= b
-            cand = col_rm[b.bit_length() - 1] & avail
-            cnt = cand.bit_count()
-            if cnt < best_cnt:
-                best_cnt = cnt; best_cand = cand
-                if cnt <= 1: break
+        best_cand, best_cnt = _pick_best(rem, avail, col_rm)
         if best_cnt == 0:
             memo[rem] = 0; return 0
         if best_cnt == 1:

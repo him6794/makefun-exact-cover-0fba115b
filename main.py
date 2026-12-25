@@ -22,19 +22,19 @@ def solve_case(orig_rows, mode, C):
     for m in rows: union |= m
     if union != full:
         return "0"
-    col_rm = {}
+    col_rm = [0] * C
     for j, m in enumerate(rows):
         t = m
         while t:
             b = t & -t
-            col_rm[b] = col_rm.get(b, 0) | (1 << j)
+            col_rm[b.bit_length() - 1] |= (1 << j)
             t ^= b
     row_clear = [0] * R
     for j, m in enumerate(rows):
         u = 0; t = m
         while t:
             b = t & -t
-            u |= col_rm.get(b, 0)
+            u |= col_rm[b.bit_length() - 1]
             t ^= b
         row_clear[j] = u
     all_avail = (1 << R) - 1
@@ -49,7 +49,7 @@ def solve_case(orig_rows, mode, C):
                 nxt = 0; t = frontier
                 while t:
                     b = t & -t; t ^= b
-                    cand = col_rm.get(b, 0) & avail
+                    cand = col_rm[b.bit_length() - 1] & avail
                     while cand:
                         jb = cand & -cand; cand ^= jb
                         nxt |= rows[jb.bit_length() - 1] & rem
@@ -69,7 +69,7 @@ def solve_case(orig_rows, mode, C):
             t = rem
             while t:
                 b = t & -t; t ^= b
-                cand = col_rm.get(b, 0) & avail
+                cand = col_rm[b.bit_length() - 1] & avail
                 cnt = cand.bit_count()
                 if cnt < best_cnt:
                     best_cnt = cnt; best_cand = cand
@@ -92,7 +92,7 @@ def solve_case(orig_rows, mode, C):
                 sub = 0; t = comp
                 while t:
                     b = t & -t; t ^= b
-                    sub |= col_rm.get(b, 0)
+                    sub |= col_rm[b.bit_length() - 1]
                 if not dfs(comp, avail & sub):
                     del chosen[mark:]
                     return False
@@ -112,7 +112,7 @@ def solve_case(orig_rows, mode, C):
                     sub = 0; t = comp
                     while t:
                         b = t & -t; t ^= b
-                        sub |= col_rm.get(b, 0)
+                        sub |= col_rm[b.bit_length() - 1]
                     total *= count(comp, avail & sub)
                     if total == 0: break
                 memo[rem] = total
@@ -121,7 +121,7 @@ def solve_case(orig_rows, mode, C):
         t = rem
         while t:
             b = t & -t; t ^= b
-            cand = col_rm.get(b, 0) & avail
+            cand = col_rm[b.bit_length() - 1] & avail
             cnt = cand.bit_count()
             if cnt < best_cnt:
                 best_cnt = cnt; best_cand = cand
@@ -147,7 +147,7 @@ def solve_case(orig_rows, mode, C):
             sub = 0; t = comp
             while t:
                 b = t & -t; t ^= b
-                sub |= col_rm.get(b, 0)
+                sub |= col_rm[b.bit_length() - 1]
             total *= count(comp, avail & sub)
             if total == 0: break
         return total

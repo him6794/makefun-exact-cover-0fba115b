@@ -166,7 +166,12 @@ def solve_case(orig_rows, mode, C):
                     del chosen[mark:]
                     return False
             return True
-        return " ".join(str(x) for x in sorted(chosen)) if solve_rem(full, all_avail) else "0"
+        # Find-one mode: report the chosen 1-based row numbers
+        # sorted, or "0" when no exact cover exists.
+        found = solve_rem(full, all_avail)
+        if not found:
+            return "0"
+        return " ".join(str(x) for x in sorted(chosen))
 
     memo = {}
     def count(rem, avail):
@@ -205,6 +210,7 @@ def solve_case(orig_rows, mode, C):
             total *= count(comp, avail & _comp_rows_mask(col_rm, comp))
             if total == 0: break
         return total
+    # Count-all mode: the number of distinct exact covers.
     return str(solve_rem(full, all_avail))
 
 def _parse_and_solve(lines):

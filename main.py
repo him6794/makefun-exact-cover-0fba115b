@@ -38,6 +38,7 @@ def solve_case(orig_rows, mode, C):
             t ^= b
         row_clear[j] = u
     all_avail = (1 << R) - 1
+    row_pc = [m.bit_count() for m in rows]
 
     def components(rem, avail):
         comps = []
@@ -134,7 +135,7 @@ def solve_case(orig_rows, mode, C):
         while cand:
             jb = cand & -cand; cand ^= jb
             cands.append(jb.bit_length() - 1)
-        cands.sort(key=lambda j: rows[j].bit_count())
+        cands.sort(key=row_pc.__getitem__)
         for j in cands:
             total += mult[j] * count(rem & ~rows[j], avail & ~row_clear[j])
         memo[rem] = total

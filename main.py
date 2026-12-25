@@ -130,6 +130,11 @@ def solve_case(orig_rows, mode, C):
                 if cnt <= 1: break
         if best_cnt == 0:
             memo[rem] = 0; return 0
+        if best_cnt == 1:
+            j = best_cand.bit_length() - 1
+            total = mult[j] * count(rem & ~rows[j], avail & ~row_clear[j])
+            memo[rem] = total
+            return total
         total = 0; cand = best_cand
         cands = []
         while cand:

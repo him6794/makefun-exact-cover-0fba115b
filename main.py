@@ -196,9 +196,11 @@ def solve_case(orig_rows, mode, C):
             memo[rem] = total
             return total
         total = 0
-        cands = _expand_cands(best_cand, row_pc)
-        for j in cands:
-            total += mult[j] * count(rem & ~rows[j], avail & ~row_clear[j])
+        _cand = best_cand
+        while _cand:
+            _jb = _cand & -_cand; _cand ^= _jb
+            _j = _jb.bit_length() - 1
+            total += mult[_j] * count(rem & ~rows[_j], avail & ~row_clear[_j])
         memo[rem] = total
         return total
     def solve_rem(rem, avail):

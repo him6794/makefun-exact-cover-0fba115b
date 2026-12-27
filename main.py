@@ -103,12 +103,13 @@ def _expand_cands(best_cand, row_pc):
 def _pick_best(rem, avail, col_rm):
     best_cand = None
     best_cnt = 1 << 60
+    _bl = int.bit_length; _bc = int.bit_count
     t = rem
     while t:
         b = t & -t
         t ^= b
-        cand = col_rm[b.bit_length() - 1] & avail
-        cnt = cand.bit_count()
+        cand = col_rm[_bl(b) - 1] & avail
+        cnt = _bc(cand)
         if cnt < best_cnt:
             best_cnt = cnt
             best_cand = cand
